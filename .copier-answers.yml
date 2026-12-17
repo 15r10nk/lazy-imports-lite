@@ -1,6 +1,10 @@
 # Changes here will be overwritten by Copier
-_commit: v0.0.3
-_src_path: ../project-template
+_commit: v0.6.2
+_src_path: https://github.com/15r10nk/project-template.git
+author_email: 15r10nk@polarbit.de
+author_name: Frank Hoffmann
+discord_id: ''
+discord_invite_id: ''
 full_coverage: true
 github_user: 15r10nk
 insider_only: false
@@ -8,6 +12,8 @@ module_name: lazy_imports_lite
 project_description: PEP 690 like lazy imports for python
 project_main: true
 project_name: lazy-imports-lite
+pypy_versions:
+- pypy3.11
 python_versions:
 - '3.8'
 - '3.9'
@@ -15,4 +21,5 @@ python_versions:
 - '3.11'
 - '3.12'
 show_project_logo: false
-use_mkdocs: true
+test_lowest_deps: true
+use_mkdocs: false

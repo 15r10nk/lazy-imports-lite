@@ -2,6 +2,9 @@
 build-backend = "hatchling.build"
 requires = ["hatchling", "hatch-autorun"]
 
+[tool.hatch.build.targets.wheel]
+packages = ["src/lazy_imports_lite"]
+
 [project]
 authors = [
   {name = "Frank Hoffmann", email = "15r10nk@polarbit.de"}
@@ -40,6 +43,9 @@ Source = "https://github.com/15r10nk/lazy-imports-lite"
 
 
 [dependency-groups]
+cog = [
+  "cogapp>=3.4.1",
+]
 dev = [
     "pytest-freezer>=0.4.8",
     "pytest-mock>=3.14.0",

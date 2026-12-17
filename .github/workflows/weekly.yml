@@ -1,0 +1,100 @@
+name: Weekly Update
+
+on:
+  schedule:
+  - cron: 0 8 * * 5      # Every Friday at 08:00 UTC
+  workflow_dispatch:
+
+jobs:
+  weekly-update:
+    if: github.event_name != 'schedule' || !github.event.repository.fork
+    permissions:
+      contents: write
+      pull-requests: write
+
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0
+
+    - name: Set up uv
+      uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+      with:
+        python-version: '3.12'
+
+    - name: Install Python
+      run: uv python install
+
+    - name: Configure Git author
+      run: |
+        git config --global url."https://github.com/".insteadOf "git@github.com:"
+        git config user.name 'github-actions[bot]'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+    - name: Update Copier template
+      run: |
+        uvx --from 'copier>=9.10,<10' copier update --defaults --trust
+        git add --all
+        git diff --cached --check
+        if ! git diff --cached --quiet; then
+          git commit -m 'chore: update Copier template'
+        fi
+
+    - name: Run cog update
+      shell: bash
+      run: |
+        git ls-files -z --format='./%(path)' -- '*.md' |
+          xargs -0 -r uv run --group cog cog -r
+        git add --all
+        if ! git diff --cached --quiet; then
+          git commit -m 'chore: regenerate cog content'
+        fi
+
+    - name: Update GitHub Actions
+      env:
+        GITHUB_TOKEN: ${{github.token}}
+      run: |
+        uvx gha-update
+        git add --all
+        if ! git diff --cached --quiet; then
+          git commit -m 'chore: update GitHub Actions'
+        fi
+
+    - name: Update hook revisions
+      run: |
+        uvx prek update
+        git add --all
+        if ! git diff --cached --quiet; then
+          git commit -m 'chore: update hook revisions'
+        fi
+
+    - name: Run formatting hooks
+      run: |
+        uvx prek run --all-files || uvx prek run --all-files
+        git add --all
+        if ! git diff --cached --quiet; then
+          git commit -m 'style: apply formatting hooks'
+        fi
+
+    - name: Create GitHub App token
+      if: vars.RELEASE_APP_CLIENT_ID != ''
+      id: app-token
+      uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+      with:
+        client-id: ${{vars.RELEASE_APP_CLIENT_ID}}
+        private-key: ${{secrets.RELEASE_APP_PRIVATE_KEY}}
+        permission-contents: write
+        permission-pull-requests: write
+        permission-workflows: write
+
+    - name: Create Pull Request
+      uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
+      with:
+        token: ${{steps.app-token.outputs.token || secrets.PAT_WEEKLY_UPDATE}}
+        title: 'chore: weekly update'
+        body: Automated weekly update via scheduled workflow.
+        branch: chore/weekly-update
+        delete-branch: true
+        reviewers: 15r10nk
