@@ -76,7 +76,7 @@ jobs:
         uv run coverage html --skip-covered --skip-empty
 
         # Report and write to summary.
-        uv run coverage report --format=markdown >> $GITHUB_STEP_SUMMARY
+        uv run coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
 
         # Report again and fail if under 100%.
         uv run coverage report --fail-under=100
